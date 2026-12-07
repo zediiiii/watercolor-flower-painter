@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watercolor Flower Painter</title>
+  <meta name="description" content="Procedural watercolor flowers in the browser: glazed washes, wobbly edges, blotches and paper grain. Pick a flower, move the sliders, download a PNG.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <h1>Watercolor Flower Painter</h1>
+      <p class="sub">Procedural washes, glazed like real transparent paint. Everything runs in your browser.</p>
+    </header>
+
+    <section>
+      <h2>Flower</h2>
+      <label class="row"><span>Preset</span><select id="preset"></select></label>
+      <div class="row seed">
+        <span>Seed</span>
+        <input id="seed" type="number" min="0" max="999999" step="1">
+        <button id="reroll" type="button" title="New random seed">Re-roll</button>
+      </div>
+      <div id="flowerSliders"></div>
+    </section>
+
+    <section id="shapeSection" hidden>
+      <h2>Petal shape</h2>
+      <div id="shapeSliders"></div>
+    </section>
+
+    <section>
+      <h2>Paint</h2>
+      <div id="paintSliders"></div>
+    </section>
+
+    <section>
+      <h2>Colors <button id="resetColors" type="button" class="link">reset</button></h2>
+      <div id="colors" class="colors"></div>
+    </section>
+
+    <section>
+      <h2>View</h2>
+      <label class="row"><span>Preview</span>
+        <select id="quality">
+          <option value="0.35">Draft (fast)</option>
+          <option value="0.5">Normal</option>
+          <option value="0.75">Fine</option>
+        </select>
+      </label>
+      <label class="row"><span>Paper</span>
+        <select id="bg">
+          <option value="cream">Cream card</option>
+          <option value="white">White</option>
+        </select>
+      </label>
+    </section>
+
+    <section>
+      <h2>Export</h2>
+      <label class="row"><span>Size</span>
+        <select id="exportSize">
+          <option value="1200">1200 px</option>
+          <option value="2400">2400 px (slow)</option>
+        </select>
+      </label>
+      <label class="check"><input id="trim" type="checkbox" checked> Trim to the painting</label>
+      <label class="check"><input id="transparent" type="checkbox"> Transparent background</label>
+      <div class="buttons">
+        <button id="download" type="button" class="primary">Download PNG</button>
+        <button id="copyLink" type="button">Copy link</button>
+        <button id="resetAll" type="button">Reset all</button>
+      </div>
+    </section>
+
+    <footer>
+      <p>Paint is stored as optical density and each wash is many wobbly, blotchy layers, so overlaps glaze like real watercolor.
+        <a href="https://github.com/" id="repoLink" hidden>Source</a></p>
+    </footer>
+  </aside>
+
+  <main id="stage">
+    <div id="paper"><canvas id="view" width="600" height="600" aria-label="Painted flower"></canvas></div>
+    <div id="status" role="status">Loading…</div>
+  </main>
+
+  <!-- Also loaded here so the page still works from file:// where workers are blocked. -->
+  <script src="js/wc.js"></script>
+  <script src="js/flowers.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
