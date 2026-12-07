@@ -45,7 +45,7 @@
     mods: Object.fromEntries(PAINT.map(p => [p[0], 1])),
     petalDelta: 0, petalSize: 1, leaves: 1, sandbox: Object.assign({}, SANDBOX),
     bgWash: { on: false, strength: 1, size: 1, color: null },
-    quality: 0.5, bg: 'cream', exportSize: 1200, trim: true, transparent: false,
+    quality: 0.5, bg: 'white', exportSize: 1200, trim: true, transparent: false,
   });
   let state = defaults();
 
@@ -128,7 +128,40 @@
     applyBg();
   }
 
-  function applyBg() { document.body.dataset.bg = state.bg; }
+  function applyBg() {
+    if (state.bg !== 'white' && !applyBg.done) {
+      document.body.style.setProperty('--tooth', `url(${paperTexture()})`); applyBg.done = true;
+    }
+    document.body.dataset.bg = state.bg;
+  }
+
+  /** A tileable cold-press paper texture: a few octaves of wrapped value noise,
+   * lit from the upper left so the bumps read as tooth, not as a pattern. */
+  function paperTexture(N = 300) {
+    const h = new Float32Array(N * N);
+    const octave = (cells, amp) => {
+      const g = new Float32Array(cells * cells).map(() => Math.random());
+      const s = t => t * t * (3 - 2 * t);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const fx = x / N * cells, fy = y / N * cells, ix = Math.floor(fx), iy = Math.floor(fy);
+        const tx = s(fx - ix), ty = s(fy - iy), x1 = (ix + 1) % cells, y1 = (iy + 1) % cells;
+        const a = g[iy * cells + ix], b = g[iy * cells + x1], c = g[y1 * cells + ix], d = g[y1 * cells + x1];
+        h[y * N + x] += amp * ((a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty);
+      }
+    };
+    octave(40, 0.6); octave(75, 1); octave(150, 0.5);
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d'), img = x.createImageData(N, N), D = img.data;
+    for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) {
+      const H = (i, j) => h[((j + N) % N) * N + ((i + N) % N)];
+      const sh = (H(X - 1, y - 1) - H(X + 1, y + 1)) * 1.2;   // light from the upper left
+      const o = (y * N + X) * 4, k = Math.max(-1, Math.min(1, sh));
+      if (k > 0) { D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = k * 14; }
+      else { D[o] = 110; D[o + 1] = 98; D[o + 2] = 80; D[o + 3] = -k * 10; }
+    }
+    x.putImageData(img, 0, 0);
+    return c.toDataURL();
+  }
 
   // ------------------------------------------------------------------ painting (worker, main-thread fallback)
   let worker = null, nextId = 1;

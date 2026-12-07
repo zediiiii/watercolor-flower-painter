@@ -31,14 +31,28 @@
       between. Real watercolor doesn't work like that. Paint is transparent - light goes through the blue layer,
       bounces off the paper, and comes back through the yellow layer. Each layer <em>filters</em> the light. That's
       why yellow over blue makes green and not a muddy gray.</p>
-    <p>Physicists call this the Beer-Lambert law. Each layer lets through a fraction of the light, so the fractions
-      multiply:</p>
+    <p>Physicists call this the Beer-Lambert law. Each layer lets through a fraction <i>T</i> of the light,
+      separately for red, green and blue, so the fractions multiply:</p>
     <div class="eq"><math display="block"><mtext>light out</mtext><mo>=</mo><mtext>paper</mtext><mo>×</mo><msub><mi>T</mi><mn>1</mn></msub><mo>×</mo><msub><mi>T</mi><mn>2</mn></msub><mo>×</mo><msub><mi>T</mi><mn>3</mn></msub><mo>×</mo><mo>⋯</mo></math></div>
-    <p>Multiplying is a pain to keep track of, so the painter takes the log and adds instead. It stores a
-      density for red, green and blue at every pixel. A wash of color <i>c</i> with strength
-      <i>d</i> adds</p>
+    <p>Here's a real example. Say a yellow paint lets through (0.9, 0.9, 0.2) of the red, green and blue light, and a
+      blue paint lets through (0.2, 0.5, 0.9). Paint one over the other and you get
+      (0.9 × 0.2, 0.9 × 0.5, 0.2 × 0.9) = (0.18, 0.45, 0.18). Mostly green - just like on real paper.</p>
+    <h3>So why the log?</h3>
+    <p>The painter doesn't really think in "fraction of light". It thinks in "how much paint is sitting here",
+      because that's the stuff it pushes around: pigment pools in wet spots, gets carried to the edge as a wash dries,
+      and settles into the grain of the paper. All of that is adding, blurring and averaging <em>amounts</em> of
+      stuff. But the fraction of light isn't an amount. Two coats of paint don't double it - they square it.</p>
+    <p>The log fixes that. Call the darkness</p>
+    <div class="eq"><math display="block"><mi>D</mi><mo>=</mo><mo>−</mo><mi>ln</mi><mo>&#x2061;</mo><mi>T</mi></math></div>
+    <p>Take the blue channel of that yellow paint. One coat lets through 0.2, so D = −ln 0.2 ≈ 1.61. Two coats let
+      through 0.2 × 0.2 = 0.04, so D ≈ 3.22. Twice the paint, twice the darkness. Since
+      ln(<i>xy</i>) = ln <i>x</i> + ln <i>y</i>, "multiply the fractions" turns into "add up the paint", and D acts
+      like an actual amount of pigment. Now every wash is plain addition, and blurring D really does mean "the paint
+      spread out". So for each pixel the painter keeps a darkness for red, green and blue, and a wash of color
+      <i>c</i> with strength <i>d</i> adds</p>
     <div class="eq"><math display="block"><mi>D</mi><mo>←</mo><mi>D</mi><mo>+</mo><mi>d</mi><mo>·</mo><mrow><mo>(</mo><mo>−</mo><mi>ln</mi><mo>&#x2061;</mo><mi>c</mi><mo>)</mo></mrow></math></div>
-    <p>and at the very end, the color you see is</p>
+    <p>(<i>c</i> is the fraction that color lets through, and <i>d</i> = 1 is one full coat.) Only at the very end
+      does it switch back to what your eye sees:</p>
     <div class="eq"><math display="block"><mtext>pixel</mtext><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>D</mi></mrow></msup></math></div>
     <p>White paper is D = 0 (e<sup>0</sup> = 1, all the light comes back). More paint means bigger D and a darker pixel,
       and overlaps take care of themselves. Try it:</p>

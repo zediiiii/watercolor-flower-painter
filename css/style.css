@@ -44,11 +44,12 @@ footer a { color: var(--accent); }
 
 #stage { flex: 1; min-width: 0; height: 100vh; display: flex; flex-direction: column; align-items: center;
   justify-content: center; padding: 24px; gap: 12px; }
-#paper { width: min(100%, calc(100vh - 90px)); aspect-ratio: 1; background: var(--cream); border-radius: 3px;
+#paper { width: min(100%, calc(100vh - 90px)); aspect-ratio: 1; background: #fff; border-radius: 3px;
   box-shadow: 0 1px 2px rgba(60, 45, 20, .12), 0 10px 30px rgba(60, 45, 20, .14); overflow: hidden;
-  /* faint paper tooth */
-  background-image: radial-gradient(rgba(120, 100, 60, .05) 1px, transparent 1px); background-size: 5px 5px; }
-body[data-bg=white] #paper { background-color: #fff; background-image: none; }
+ }
+/* cold-press tooth, drawn once by paperTexture() in app.js */
+body[data-bg=paper] #paper { background-color: #fdfcf9; background-image: var(--tooth); background-size: 300px 300px; }
+body[data-bg=cream] #paper { background-color: var(--cream); background-image: var(--tooth); background-size: 300px 300px; }
 #view { display: block; width: 100%; height: 100%; mix-blend-mode: multiply; transition: opacity .2s; }
 body.busy #view { opacity: .82; }
 #status { color: var(--muted); font-size: 12.5px; min-height: 1.4em; text-align: center; }
