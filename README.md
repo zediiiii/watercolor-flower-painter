@@ -56,3 +56,7 @@ In Google Sites, go to **Insert → Embed → By URL**, paste `https://zediiiii.
 ## Where it came from
 
 I built the first version in Python to paint flowers for a set of printed cards, and liked it enough to want a version anyone could play with. This is that version, ported to JavaScript so it runs in the browser. Have fun with it =)
+
+## License
+
+MIT - use it, change it, share it, just keep the license note with it. See [LICENSE](LICENSE).
