@@ -36,6 +36,14 @@
     </section>
 
     <section>
+      <h2>Background wash</h2>
+      <label class="check"><input id="bgOn" type="checkbox"> Soft wash behind the flower</label>
+      <div id="bgSliders"></div>
+      <div class="row bgcolor"><label class="check"><input id="bgAuto" type="checkbox" checked> Match the flower</label>
+        <input id="bgColor" type="color" value="#e8c9d6" title="Wash color" disabled></div>
+    </section>
+
+    <section>
       <h2>Colors <button id="resetColors" type="button" class="link">reset</button></h2>
       <div id="colors" class="colors"></div>
     </section>
@@ -76,6 +84,7 @@
 
     <footer>
       <p>Paint is stored as optical density and each wash is many wobbly, blotchy layers, so overlaps glaze like real watercolor.
+        <a href="learn.html">How it works: the math and code</a> ·
         <a href="https://github.com/zediiiii/watercolor-flower-painter" id="repoLink" target="_blank" rel="noopener">Source on GitHub</a></p>
     </footer>
   </aside>

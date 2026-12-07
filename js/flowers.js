@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const { Canvas, petal, place, plane, mv, bez, rot, linspace } = root.WC;
+  const { Canvas, petal, place, plane, mv, bez, rot, linspace, Rng, hexc, blur } = root.WC;
   const S = 1200;
 
   const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -559,7 +559,77 @@
   ];
   const BY_ID = Object.fromEntries(PRESETS.map(p => [p.id, p]));
 
-  /** job: {preset, seed, k, mods, colors, petalDelta, petalSize, leaves, sandbox, trim, transparent} */
+  // ---------------------------------------------------------------- background wash
+  /** The petals' colour (leaves and stems ignored), lightened: the wash's default tint. */
+  function flowerTint(cv) {
+    const A = cv.A, n = cv.PW * cv.PH, sum = [0, 0, 0];
+    let wsum = 0, count = 0;
+    for (let i = 0; i < n; i += 2) {
+      const r = Math.exp(-A[i * 3]), g = Math.exp(-A[i * 3 + 1]), b = Math.exp(-A[i * 3 + 2]);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = (mx - mn) / Math.max(mx, 1e-3);
+      const green = g >= r && g >= b && b < r + 0.05;
+      if (mn < 0.9 && !green && sat > 0.15) { sum[0] += r * sat; sum[1] += g * sat; sum[2] += b * sat; wsum += sat; count++; }
+    }
+    if (count < 500 * cv.k * cv.k / 2) return [0.86, 0.88, 0.74]; // white flower: soft sage-gold
+    const mean = sum.map(v => v / wsum), m = Math.max(...mean);
+    return mean.map(v => Math.min(1, Math.max(0, 1 - (1 - v / m) * 0.9)));
+  }
+
+  /** Low-frequency value noise in [0,1]: a cells x cells random grid, smoothly interpolated. */
+  function smoothNoise(rng, w, h, cells) {
+    const gw = cells + 2, gh = Math.max(2, Math.round(h / w * cells)) + 2, G = new Float32Array(gw * gh);
+    for (let i = 0; i < G.length; i++) G[i] = rng.random();
+    const out = new Float32Array(w * h), sx = (gw - 3) / w, sy = (gh - 3) / h;
+    const S = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < h; y++) {
+      const fy = 1 + y * sy, iy = Math.floor(fy), ty = S(fy - iy);
+      for (let x = 0; x < w; x++) {
+        const fx = 1 + x * sx, ix = Math.floor(fx), tx = S(fx - ix), o = iy * gw + ix;
+        const top = G[o] + (G[o + 1] - G[o]) * tx, bot = G[o + gw] + (G[o + gw + 1] - G[o + gw]) * tx;
+        out[y * w + x] = top + (bot - top) * ty;
+      }
+    }
+    return out;
+  }
+
+  /** A soft, irregular pool of colour behind the flower, with a feathered edge and a faint
+   * dried rim (port of the card builder's background). Added in density, so it glazes under the flower. */
+  function backgroundWash(cv, o, seed) {
+    const { PW, PH, A, k } = cv, rng = new Rng((seed | 0) + 7919);
+    // centre it on the painting's ink
+    let xa = PW, ya = PH, xb = -1, yb = -1;
+    for (let y = 0; y < PH; y += 2) for (let x = 0; x < PW; x += 2) {
+      const i = (y * PW + x) * 3;
+      if (A[i] + A[i + 1] + A[i + 2] > 0.06) { if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y; }
+    }
+    if (xb < 0) { xa = 0; ya = 0; xb = PW; yb = PH; }
+    const size = o.size ?? 1, cx = (xa + xb) / 2, cy = (ya + yb) / 2;
+    const rx = Math.max(60 * k, (xb - xa) * 0.56 * size), ry = Math.max(60 * k, (yb - ya) * 0.52 * size);
+    const tint = o.color ? hexc(o.color) : flowerTint(cv);
+    const lob = [2, 3, 5].map(n => [n, rng.uniform(0.04, 0.09), rng.uniform(0, 6.3)]);
+    const big = smoothNoise(rng, PW, PH, 5), body = smoothNoise(rng, PW, PH, 7);
+    const strength = 0.34 * (o.strength ?? 1), fade = 40 * k;
+    let amt = new Float32Array(PW * PH);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const j = y * PW + x, ux = (x - cx) / rx, uy = (y - cy) / ry, th = Math.atan2(uy, ux);
+      let lobes = 0;
+      for (const [n, a, p] of lob) lobes += a * Math.cos(n * th + p);
+      const d = Math.sqrt(ux * ux + uy * uy) * (1 + lobes) + (big[j] - 0.5) * 0.25;
+      let m = Math.min(1, Math.max(0, (1 - d) / 0.45)); m = m * m * (3 - 2 * m);
+      const rim = d < 1.05 ? Math.exp(-(((d - 0.9) / 0.07) ** 2)) : 0;
+      amt[j] = Math.min(1, strength * m * (0.85 + 0.3 * body[j]) + 0.11 * (o.strength ?? 1) * rim);
+    }
+    amt = blur(amt, PW, PH, 5 * k);
+    const dens = tint.map(v => 1 - v);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      const e = Math.min(x, PW - 1 - x, y, PH - 1 - y) / fade;      // fade out before the canvas edge
+      const keep = e >= 1 ? 1 : e * e * (3 - 2 * e), j = y * PW + x, a = amt[j] * keep;
+      if (a <= 0) continue;
+      for (let c = 0; c < 3; c++) A[j * 3 + c] += -Math.log(Math.max(0.02, 1 - a * dens[c]));
+    }
+  }
+
+  /** job: {preset, seed, k, mods, colors, petalDelta, petalSize, leaves, sandbox, bgWash, trim, transparent} */
   function paintJob(job) {
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
     const P = BY_ID[job.preset];
@@ -570,6 +640,7 @@
     cv.cfg = { colors, petalDelta: job.petalDelta | 0, petalSize: job.petalSize ?? 1, leaves: job.leaves ?? 1,
       sandbox: Object.assign({}, SANDBOX, job.sandbox || {}) };
     P.fn(cv);
+    if (job.bgWash && job.bgWash.on) backgroundWash(cv, job.bgWash, job.seed);
     const img = cv.toImage({ trim: !!job.trim, transparent: !!job.transparent, pad: Math.round(24 * cv.k) });
     img.ms = (typeof performance !== 'undefined' ? performance : Date).now() - t0;
     img.washes = cv.washes;

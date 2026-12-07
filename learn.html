@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The math and code behind the Watercolor Flower Painter</title>
+  <meta name="description" content="How a few lines of math fake watercolor: Beer-Lambert glazing, wobbly edges, blotches, edge darkening, paper grain and petal curves, with live demos.">
+  <link rel="stylesheet" href="css/learn.css">
+</head>
+<body>
+<main>
+  <nav class="top"><a href="./">← Back to the painter</a></nav>
+
+  <header>
+    <h1>How the painter works</h1>
+    <p class="lede">The math and programming behind the watercolor flowers - with sliders you can play with.</p>
+  </header>
+
+  <p>Quick confession first: there's no AI here, no photos, no brushes. Every flower is drawn from scratch with
+    a handful of math tricks, and each one is small enough to understand on its own. Put them together and you get
+    something that (I think) looks a lot like real watercolor =)</p>
+  <p>Here's the whole recipe in one line: <strong>store paint as darkness, draw each wash as a stack of wobbly,
+    blotchy layers, then let it "dry" with a blur, a dark rim and some paper grain.</strong> The rest of this page
+    takes those one at a time.</p>
+
+  <!-- 1 ------------------------------------------------------------------ -->
+  <section id="glaze">
+    <h2><span>1</span> Paint is darkness, not color</h2>
+    <p>Most drawing programs stack colors by mixing them: put blue over yellow at 50% and you get something halfway
+      between. Real watercolor doesn't work like that. Paint is transparent - light goes through the blue layer,
+      bounces off the paper, and comes back through the yellow layer. Each layer <em>filters</em> the light. That's
+      why yellow over blue makes green and not a muddy gray.</p>
+    <p>Physicists call this the Beer-Lambert law. Each layer lets through a fraction of the light, so the fractions
+      multiply:</p>
+    <div class="eq">light out = paper × T<sub>1</sub> × T<sub>2</sub> × T<sub>3</sub> × …</div>
+    <p>Multiplying is a pain to keep track of, so the painter takes the log and adds instead. It stores a
+      <strong>density</strong> for red, green and blue at every pixel. A wash of color <i>c</i> with strength
+      <i>d</i> adds</p>
+    <div class="eq">D += d × (−ln <i>c</i>)</div>
+    <p>and at the very end, the color you see is</p>
+    <div class="eq">pixel = e<sup>−D</sup></div>
+    <p>White paper is D = 0 (e<sup>0</sup> = 1, all the light comes back). More paint means bigger D and a darker pixel,
+      and overlaps take care of themselves. Try it:</p>
+    <figure class="demo">
+      <canvas id="glazeCanvas" width="640" height="260"></canvas>
+      <div class="controls">
+        <label>Coats of paint <input id="glazeCoats" type="range" min="1" max="5" step="1" value="1"><output></output></label>
+        <label>Color 1 <input id="glazeA" type="color" value="#f2c53d"></label>
+        <label>Color 2 <input id="glazeB" type="color" value="#4f7cc9"></label>
+      </div>
+      <figcaption>Left: densities add (how the painter works). Right: ordinary 50% mixing. Watch the overlap - the
+        left one glazes to green and gets richer with each coat, the right one just goes gray.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 2 ------------------------------------------------------------------ -->
+  <section id="petal">
+    <h2><span>2</span> A petal is one little formula</h2>
+    <p>Every petal and leaf starts as the same shape. Walk along the petal from base (<i>t</i> = 0) to tip
+      (<i>t</i> = 1), and make the half-width at each spot</p>
+    <div class="eq">w(<i>t</i>) = <i>t</i><sup>a</sup> × (1 − <i>t</i>)<sup>b</sup></div>
+    <p>That's it. Both pieces are 0 at the ends, so the petal closes at the base and the tip. Small <i>a</i> makes
+      it fat right away (a rose petal), big <i>a</i> makes a skinny stalk first (a lily). Small <i>b</i> gives a
+      blunt, rounded tip, big <i>b</i> a pointy one. A <strong>bend</strong> term slides the midline sideways by
+      bend × <i>t</i><sup>2</sup>, so petals can curl.</p>
+    <figure class="demo">
+      <canvas id="petalCanvas" width="640" height="260"></canvas>
+      <div class="controls">
+        <label>a (base) <input id="petalA" type="range" min="0.1" max="2" step="0.01" value="0.7"><output></output></label>
+        <label>b (tip) <input id="petalB" type="range" min="0.05" max="2" step="0.01" value="0.6"><output></output></label>
+        <label>bend <input id="petalBend" type="range" min="-0.5" max="0.5" step="0.01" value="0"><output></output></label>
+      </div>
+      <figcaption>The curve on the left is w(t). The shape on the right is the petal it makes (mirrored, then bent).</figcaption>
+    </figure>
+    <p>To get a whole flower, the painter copies the petal around a circle. To make the flower face you at an angle,
+      it squashes that circle into an ellipse with a 2×2 matrix - tilt shrinks one direction by cos(tilt), then the
+      whole thing spins. Same math as a coin turning on a table.</p>
+    <figure class="demo">
+      <canvas id="tiltCanvas" width="640" height="260"></canvas>
+      <div class="controls">
+        <label>Petals <input id="tiltN" type="range" min="3" max="12" step="1" value="5"><output></output></label>
+        <label>Tilt <input id="tiltT" type="range" min="0" max="80" step="1" value="45"><output></output></label>
+        <label>Spin <input id="tiltS" type="range" min="-90" max="90" step="1" value="20"><output></output></label>
+      </div>
+      <figcaption>The flat flower on the left, and the same flower after the tilt-and-spin matrix on the right.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 3 ------------------------------------------------------------------ -->
+  <section id="wobble">
+    <h2><span>3</span> Wobbly edges: smooth noise along the outline</h2>
+    <p>Hand-painted edges aren't clean, but they aren't jagged either - they wander. To fake that, the painter:</p>
+    <ol>
+      <li>spaces points evenly along the outline (about every 2 pixels),</li>
+      <li>picks a random number for each point,</li>
+      <li><strong>blurs those numbers along the outline</strong>, so neighbors agree with each other,</li>
+      <li>pushes each point in or out along its normal (the direction straight out of the shape) by that amount.</li>
+    </ol>
+    <p>Step 3 is the magic part. Raw random numbers give a fuzzy, hairy edge. Blurred random numbers give slow,
+      gentle bulges. How much you blur (the "smoothness" below) sets how far apart the bulges are. The painter does
+      this twice - once big and slow, once small and quick - which is a very cheap version of what graphics folks
+      call fractal noise.</p>
+    <figure class="demo">
+      <canvas id="wobCanvas" width="640" height="260"></canvas>
+      <div class="controls">
+        <label>Amount <input id="wobAmp" type="range" min="0" max="20" step="0.5" value="8"><output></output></label>
+        <label>Smoothness <input id="wobCorr" type="range" min="2" max="80" step="1" value="30"><output></output></label>
+        <button id="wobNew" type="button">New random numbers</button>
+      </div>
+      <figcaption>Gray: the clean petal. Color: the wobbled one.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 4 ------------------------------------------------------------------ -->
+  <section id="layers">
+    <h2><span>4</span> One wash is many thin layers</h2>
+    <p>A real wash isn't one even coat - water pools in some spots and runs thin in others. So the painter never
+      draws a shape once. It draws it 10-20 times, very faintly (each layer is about 8% strength), and each copy
+      gets its own small wobble. Where the copies agree you get solid color; at the edges, where they disagree, you
+      get a soft, uneven fringe.</p>
+    <p>Each layer is also multiplied by a <strong>blotch mask</strong>: a big, soft cloudy noise texture pushed
+      through a steep S-curve so it's mostly "paint here" or "skip here". Every layer cuts the cloud in a different
+      spot, so the blotches overlap into those mottled pools you see in real watercolor.</p>
+    <figure class="demo">
+      <canvas id="layCanvas" width="640" height="300"></canvas>
+      <div class="controls">
+        <label>Layers <input id="layN" type="range" min="1" max="30" step="1" value="14"><output></output></label>
+        <label>Blotchiness <input id="layBlotch" type="range" min="0" max="1" step="0.05" value="0.55"><output></output></label>
+        <label>Edge darkening <input id="layEdge" type="range" min="0" max="4" step="0.1" value="1.4"><output></output></label>
+        <label>Paper grain <input id="layGran" type="range" min="0" max="1.9" step="0.05" value="0.3"><output></output></label>
+      </div>
+      <figcaption>A single wash from the real engine. Try 1 layer and no blotch to see how flat it starts.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 5 ------------------------------------------------------------------ -->
+  <section id="edges">
+    <h2><span>5</span> Drying: the dark rim and the grain</h2>
+    <p>When a puddle of watercolor dries, the water evaporates fastest at the edge, and pigment gets carried out
+      there. That's the dark outline you see on real washes. The painter fakes it with a blur and a subtraction:</p>
+    <div class="eq">rim = max(D − blur(D), 0) &nbsp;&nbsp;→&nbsp;&nbsp; D += edge × rim</div>
+    <p>Here's why that works. Inside the shape, D and its blur are about the same, so the difference is ~0. Right
+      at the edge, the blur smears paint out into the empty paper, so the blurred value is <em>lower</em> than the
+      real one just inside the line. The difference is a thin bright band hugging the inside of the edge - exactly
+      where the rim should go. Add it back and you get the rim.</p>
+    <figure class="demo">
+      <canvas id="rimCanvas" width="640" height="240"></canvas>
+      <div class="controls">
+        <label>Edge darkening <input id="rimEdge" type="range" min="0" max="4" step="0.1" value="1.4"><output></output></label>
+        <label>Blur size <input id="rimSigma" type="range" min="2" max="30" step="1" value="8"><output></output></label>
+      </div>
+      <figcaption>A slice straight across a wash. Gray: the paint D. Dashed: blur(D). Color: the result with the rim added.</figcaption>
+    </figure>
+    <p><strong>Paper grain</strong> is the last step. A fine noise texture gets multiplied into the density, so
+      the paint sits a little heavier in the "valleys" of the paper. Real granulating pigments (ultramarine is
+      famous for it) do the same thing.</p>
+  </section>
+
+  <!-- 6 ------------------------------------------------------------------ -->
+  <section id="code">
+    <h2><span>6</span> The programming side</h2>
+    <p>A few choices that make it fast enough to run on a slider:</p>
+    <dl>
+      <dt>Seeds, not true randomness</dt>
+      <dd>Every random number comes from a tiny generator called mulberry32. Give it the same seed and it gives
+        the same numbers in the same order, so seed 44 is <em>always</em> the same rose. That's what makes "Copy
+        link" work - the link just stores the seed and the slider values, not the picture. (The normal "bell curve"
+        random numbers come from the Box-Muller trick: two flat random numbers, a log, a square root and a cosine.)</dd>
+
+      <dt>A painting is a recipe</dt>
+      <dd>Each flower is a function that calls <code>wash</code>, <code>stem</code>, <code>leaf</code> and
+        <code>dot</code> in order, using coordinates on an imaginary 1200 × 1200 page. A scale number turns those into
+        pixels, so the same recipe paints a 400 px preview or a 2400 px print file.</dd>
+
+      <dt>Let the browser draw the shapes</dt>
+      <dd>Filling a wobbly polygon by hand is fiddly, so the painter cheats: it draws the shape on a hidden canvas,
+        reads the pixels back, and uses them as the mask. The browser's built-in antialiasing comes for free.</dd>
+
+      <dt>Fast blurs</dt>
+      <dd>Blur shows up everywhere (softness, rims, textures). A Gaussian blur is "separable", meaning you can blur
+        across every row and then down every column instead of doing a 2D blur - way less work. For big blurs it goes
+        further: three quick box blurs in a row look almost exactly like a Gaussian (thanks, central limit theorem).</dd>
+
+      <dt>Textures made once, reused forever</dt>
+      <dd>The cloudy blotch textures and the paper grain are made once from blurred random noise, built to tile
+        seamlessly. Each wash just grabs a random window from them. That keeps re-rolls quick.</dd>
+
+      <dt>A background helper</dt>
+      <dd>Painting runs in a Web Worker - a second thread - so the page doesn't freeze while it works. When you drag
+        a slider fast, only the latest settings get painted; the in-between ones are skipped.</dd>
+
+      <dt>Transparent PNGs</dt>
+      <dd>Since every pixel is "paper times some filter", the painter can pull the paper back out: the darkest
+        channel tells it how much paint is there (the alpha), and the rest is the paint's color. That's why the
+        transparent export still looks right on colored backgrounds.</dd>
+    </dl>
+    <p>Long story short: none of the pieces are fancy. A log, a blur, a subtraction and some random numbers
+      that agree with their neighbors. The fun is in stacking them. If you want to dig in, the engine is
+      <a href="https://github.com/zediiiii/watercolor-flower-painter/blob/main/js/wc.js">one file</a> and the flowers
+      are <a href="https://github.com/zediiiii/watercolor-flower-painter/blob/main/js/flowers.js">another</a>.
+      Happy painting! =D</p>
+  </section>
+
+  <footer><a href="./">← Back to the painter</a> · <a href="https://github.com/zediiiii/watercolor-flower-painter">Source on GitHub</a></footer>
+</main>
+<script src="js/wc.js"></script>
+<script src="js/learn.js"></script>
+</body>
+</html>

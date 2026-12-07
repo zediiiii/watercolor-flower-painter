@@ -1,0 +1,29 @@
+:root { --ink: #3b3428; --muted: #857a66; --line: #e2d8c3; --accent: #8a5a7a; --paper: #fbf8f1;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif; --ui: system-ui, -apple-system, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #ece5d6; color: var(--ink); font: 17px/1.6 var(--serif); }
+main { max-width: 760px; margin: 0 auto; padding: 28px 28px 60px; background: var(--paper); min-height: 100vh;
+  box-shadow: 0 0 40px rgba(60, 45, 20, .08); }
+a { color: var(--accent); }
+nav.top, footer { font: 14px var(--ui); }
+footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); }
+h1 { font-size: 38px; line-height: 1.1; margin: 24px 0 6px; }
+.lede { font-size: 19px; color: var(--muted); margin: 0 0 28px; font-style: italic; }
+section { margin-top: 44px; }
+h2 { font-size: 25px; line-height: 1.2; display: flex; gap: 12px; align-items: baseline; }
+h2 span { font: 600 13px/1 var(--ui); color: #fff; background: var(--accent); border-radius: 50%; width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; transform: translateY(-3px); }
+.eq { font: 18px/1.4 var(--serif); text-align: center; margin: 14px 0; padding: 10px 14px; background: #f3ecdc;
+  border-radius: 6px; }
+code { font-size: 14px; background: #f1eadb; padding: 1px 5px; border-radius: 4px; }
+dt { font-weight: 600; margin-top: 16px; }
+dd { margin: 4px 0 0 0; }
+figure.demo { margin: 20px 0; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+figure.demo canvas { display: block; width: 100%; height: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; font: 13.5px var(--ui); align-items: center; }
+.controls label { display: flex; align-items: center; gap: 8px; }
+.controls input[type=range] { width: 130px; accent-color: var(--accent); }
+.controls output { min-width: 34px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.controls button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+figcaption { font: 13.5px/1.45 var(--ui); color: var(--muted); margin-top: 8px; }
+@media (max-width: 600px) { main { padding: 18px 16px 40px; } h1 { font-size: 30px; } body { font-size: 16px; } }

@@ -25,6 +25,10 @@
     ['petalSize', 'Petal size', 0.6, 1.4, 0.01],
     ['leaves', 'Leaves', 0, 2, 0.05],
   ];
+  const BGW = [
+    ['strength', 'Wash strength', 0.2, 2.5, 0.05],
+    ['size', 'Wash size', 0.5, 1.6, 0.01],
+  ];
   const SHAPE = [
     ['blooms', 'Blooms', 1, 6, 1],
     ['width', 'Petal width', 0.3, 1.4, 0.01],
@@ -40,6 +44,7 @@
     preset: 'syringa', seed: BY_ID.syringa.seed, colors: {},
     mods: Object.fromEntries(PAINT.map(p => [p[0], 1])),
     petalDelta: 0, petalSize: 1, leaves: 1, sandbox: Object.assign({}, SANDBOX),
+    bgWash: { on: false, strength: 1, size: 1, color: null },
     quality: 0.5, bg: 'cream', exportSize: 1200, trim: true, transparent: false,
   });
   let state = defaults();
@@ -50,7 +55,8 @@
       const s = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
       if (s && BY_ID[s.preset]) {
         const d = defaults();
-        state = Object.assign(d, s, { mods: Object.assign(d.mods, s.mods), sandbox: Object.assign(d.sandbox, s.sandbox) });
+        state = Object.assign(d, s, { mods: Object.assign(d.mods, s.mods), sandbox: Object.assign(d.sandbox, s.sandbox),
+          bgWash: Object.assign(d.bgWash, s.bgWash) });
       }
     } catch (e) { /* ignore a bad link */ }
   }
@@ -77,7 +83,15 @@
   function buildControls() {
     widgets = [];
     const P = BY_ID[state.preset];
-    for (const id of ['flowerSliders', 'paintSliders', 'shapeSliders', 'colors']) $(id).innerHTML = '';
+    for (const id of ['flowerSliders', 'paintSliders', 'shapeSliders', 'colors', 'bgSliders']) $(id).innerHTML = '';
+    for (const spec of BGW) {
+      widgets.push(slider($('bgSliders'), spec, () => state.bgWash[spec[0]], v => { state.bgWash[spec[0]] = v; }));
+    }
+    $('bgOn').checked = state.bgWash.on;
+    $('bgAuto').checked = !state.bgWash.color;
+    $('bgColor').disabled = !state.bgWash.color;
+    if (state.bgWash.color) $('bgColor').value = state.bgWash.color;
+    $('bgSliders').classList.toggle('off', !state.bgWash.on);
 
     for (const spec of FLOWER) {
       if (spec[0] === 'petalDelta' && P.petals == null) continue;
@@ -148,7 +162,7 @@
 
   const jobFor = (k, extra) => Object.assign({
     preset: state.preset, seed: state.seed, k, mods: state.mods, colors: state.colors,
-    petalDelta: state.petalDelta, petalSize: state.petalSize, leaves: state.leaves, sandbox: state.sandbox,
+    petalDelta: state.petalDelta, petalSize: state.petalSize, leaves: state.leaves, sandbox: state.sandbox, bgWash: state.bgWash,
     trim: false, transparent: false,
   }, extra);
 
@@ -237,6 +251,14 @@
     $('trim').addEventListener('change', () => { state.trim = $('trim').checked; });
     $('transparent').addEventListener('change', () => { state.transparent = $('transparent').checked; });
     $('download').addEventListener('click', download);
+    $('bgOn').addEventListener('change', () => {
+      state.bgWash.on = $('bgOn').checked; $('bgSliders').classList.toggle('off', !state.bgWash.on); schedule();
+    });
+    $('bgAuto').addEventListener('change', () => {
+      state.bgWash.color = $('bgAuto').checked ? null : $('bgColor').value;
+      $('bgColor').disabled = $('bgAuto').checked; schedule();
+    });
+    $('bgColor').addEventListener('input', () => { state.bgWash.color = $('bgColor').value; schedule(); });
     $('copyLink').addEventListener('click', async () => {
       const url = stateLink();
       history.replaceState(null, '', url);
@@ -279,7 +301,8 @@
     // 3. every control changes the output
     const tweaks = PAINT.map(([key, , min, max]) => [key, j => { j.mods = Object.assign({}, j.mods, { [key]: key === 'soft' ? max : (max + 1) / 2 }); }]);
     tweaks.push(['petalDelta', j => { j.petalDelta = 2; }], ['petalSize', j => { j.petalSize = 1.3; }],
-      ['leaves', j => { j.leaves = 0.3; }], ['color', j => { j.colors = { petal: '#20a040' }; }]);
+      ['leaves', j => { j.leaves = 0.3; }], ['color', j => { j.colors = { petal: '#20a040' }; }],
+      ['background wash', j => { j.bgWash = { on: true, strength: 1, size: 1, color: null }; }]);
     for (const [name, fn] of tweaks) {
       const j = base('camas'); fn(j);
       note('changes output: ' + name, run(j).h !== ref, '');
