@@ -309,5 +309,7 @@
   wire();
   buildControls();
   startWorker();
+  // Inside an embed (e.g. Google Sites) downloads and clipboard may be blocked: offer the full page.
+  if (window.top !== window.self) { const a = $("openFull"); a.href = location.href.split("#")[0]; a.hidden = false; }
   render();
 })();
