@@ -27,3 +27,9 @@ figure.demo canvas { display: block; width: 100%; height: auto; }
 .controls button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
 figcaption { font: 13.5px/1.45 var(--ui); color: var(--muted); margin-top: 8px; }
 @media (max-width: 600px) { main { padding: 18px 16px 40px; } h1 { font-size: 30px; } body { font-size: 16px; } }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math; font-size: 1.1em; }
+.eq math { margin: 0; }
+.eq.live { background: #faf6ec; margin: 12px 0 0; font-size: 16px; overflow-x: auto; }
+.eq.live math + math { margin-top: 6px; }
+math .p, .p-note { color: var(--accent); }
+.eq-note { font: 13px/1.4 var(--ui); color: var(--muted); margin-top: 6px; }

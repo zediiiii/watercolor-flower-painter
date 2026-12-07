@@ -19,6 +19,7 @@
   <p>Quick confession first: there's no AI here, no photos, no brushes. Every flower is drawn from scratch with
     a handful of math tricks, and each one is small enough to understand on its own. Put them together and you get
     something that (I think) looks a lot like real watercolor =)</p>
+  <p>Under every demo is its formula with your slider values plugged in (the <span class="p-note">colored numbers</span>), so you can watch the math change as the picture does.</p>
   <p>Here's the whole recipe in one line: store paint as darkness, draw each wash as a stack of wobbly,
     blotchy layers, then let it "dry" with a blur, a dark rim and some paper grain. The rest of this page
     takes those one at a time.</p>
@@ -32,13 +33,13 @@
       why yellow over blue makes green and not a muddy gray.</p>
     <p>Physicists call this the Beer-Lambert law. Each layer lets through a fraction of the light, so the fractions
       multiply:</p>
-    <div class="eq">light out = paper × T<sub>1</sub> × T<sub>2</sub> × T<sub>3</sub> × …</div>
+    <div class="eq"><math display="block"><mtext>light out</mtext><mo>=</mo><mtext>paper</mtext><mo>×</mo><msub><mi>T</mi><mn>1</mn></msub><mo>×</mo><msub><mi>T</mi><mn>2</mn></msub><mo>×</mo><msub><mi>T</mi><mn>3</mn></msub><mo>×</mo><mo>⋯</mo></math></div>
     <p>Multiplying is a pain to keep track of, so the painter takes the log and adds instead. It stores a
       density for red, green and blue at every pixel. A wash of color <i>c</i> with strength
       <i>d</i> adds</p>
-    <div class="eq">D += d × (−ln <i>c</i>)</div>
+    <div class="eq"><math display="block"><mi>D</mi><mo>←</mo><mi>D</mi><mo>+</mo><mi>d</mi><mo>·</mo><mrow><mo>(</mo><mo>−</mo><mi>ln</mi><mo>&#x2061;</mo><mi>c</mi><mo>)</mo></mrow></math></div>
     <p>and at the very end, the color you see is</p>
-    <div class="eq">pixel = e<sup>−D</sup></div>
+    <div class="eq"><math display="block"><mtext>pixel</mtext><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>D</mi></mrow></msup></math></div>
     <p>White paper is D = 0 (e<sup>0</sup> = 1, all the light comes back). More paint means bigger D and a darker pixel,
       and overlaps take care of themselves. Try it:</p>
     <figure class="demo">
@@ -48,6 +49,7 @@
         <label>Color 1 <input id="glazeA" type="color" value="#f2c53d"></label>
         <label>Color 2 <input id="glazeB" type="color" value="#4f7cc9"></label>
       </div>
+      <div class="eq live" id="glazeEq" aria-live="polite"></div>
       <figcaption>Left: densities add (how the painter works). Right: ordinary 50% mixing. Watch the overlap - the
         left one glazes to green and gets richer with each coat, the right one just goes gray.</figcaption>
     </figure>
@@ -58,7 +60,7 @@
     <h2><span>2</span> A petal is one little formula</h2>
     <p>Every petal and leaf starts as the same shape. Walk along the petal from base (<i>t</i> = 0) to tip
       (<i>t</i> = 1), and make the half-width at each spot</p>
-    <div class="eq">w(<i>t</i>) = <i>t</i><sup>a</sup> × (1 − <i>t</i>)<sup>b</sup></div>
+    <div class="eq"><math display="block"><mi>w</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><msup><mi>t</mi><mi>a</mi></msup><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo>)</mo></mrow><mi>b</mi></msup></math></div>
     <p>That's it. Both pieces are 0 at the ends, so the petal closes at the base and the tip. Small <i>a</i> makes
       it fat right away (a rose petal), big <i>a</i> makes a skinny stalk first (a lily). Small <i>b</i> gives a
       blunt, rounded tip, big <i>b</i> a pointy one. A bend term slides the midline sideways by
@@ -70,6 +72,7 @@
         <label>b (tip) <input id="petalB" type="range" min="0.05" max="2" step="0.01" value="0.6"><output></output></label>
         <label>bend <input id="petalBend" type="range" min="-0.5" max="0.5" step="0.01" value="0"><output></output></label>
       </div>
+      <div class="eq live" id="petalEq" aria-live="polite"></div>
       <figcaption>The curve on the left is w(t). The shape on the right is the petal it makes (mirrored, then bent).</figcaption>
     </figure>
     <p>To get a whole flower, the painter copies the petal around a circle. To make the flower face you at an angle,
@@ -82,6 +85,7 @@
         <label>Tilt <input id="tiltT" type="range" min="0" max="80" step="1" value="45"><output></output></label>
         <label>Spin <input id="tiltS" type="range" min="-90" max="90" step="1" value="20"><output></output></label>
       </div>
+      <div class="eq live" id="tiltEq" aria-live="polite"></div>
       <figcaption>The flat flower on the left, and the same flower after the tilt-and-spin matrix on the right.</figcaption>
     </figure>
   </section>
@@ -107,6 +111,7 @@
         <label>Smoothness <input id="wobCorr" type="range" min="2" max="80" step="1" value="30"><output></output></label>
         <button id="wobNew" type="button">New random numbers</button>
       </div>
+      <div class="eq live" id="wobEq" aria-live="polite"></div>
       <figcaption>Gray: the clean petal. Color: the wobbled one.</figcaption>
     </figure>
   </section>
@@ -129,6 +134,7 @@
         <label>Edge darkening <input id="layEdge" type="range" min="0" max="4" step="0.1" value="1.4"><output></output></label>
         <label>Paper grain <input id="layGran" type="range" min="0" max="1.9" step="0.05" value="0.3"><output></output></label>
       </div>
+      <div class="eq live" id="layEq" aria-live="polite"></div>
       <figcaption>A single wash from the real engine. Try 1 layer and no blotch to see how flat it starts.</figcaption>
     </figure>
   </section>
@@ -138,7 +144,7 @@
     <h2><span>5</span> Drying: the dark rim and the grain</h2>
     <p>When a puddle of watercolor dries, the water evaporates fastest at the edge, and pigment gets carried out
       there. That's the dark outline you see on real washes. The painter fakes it with a blur and a subtraction:</p>
-    <div class="eq">rim = max(D − blur(D), 0) &nbsp;&nbsp;→&nbsp;&nbsp; D += edge × rim</div>
+    <div class="eq"><math display="block"><mtext>rim</mtext><mo>=</mo><mi>max</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>D</mi><mo>−</mo><mtext>blur</mtext><mo>(</mo><mi>D</mi><mo>)</mo><mo>,</mo><mn>0</mn><mo>)</mo></mrow><mspace width="1.5em"/><mi>D</mi><mo>←</mo><mi>D</mi><mo>+</mo><mtext>edge</mtext><mo>·</mo><mtext>rim</mtext></math></div>
     <p>Here's why that works. Inside the shape, D and its blur are about the same, so the difference is ~0. Right
       at the edge, the blur smears paint out into the empty paper, so the blurred value is <em>lower</em> than the
       real one just inside the line. The difference is a thin bright band hugging the inside of the edge - exactly
@@ -149,6 +155,7 @@
         <label>Edge darkening <input id="rimEdge" type="range" min="0" max="4" step="0.1" value="1.4"><output></output></label>
         <label>Blur size <input id="rimSigma" type="range" min="2" max="30" step="1" value="8"><output></output></label>
       </div>
+      <div class="eq live" id="rimEq" aria-live="polite"></div>
       <figcaption>A slice straight across a wash. Gray: the paint D. Dashed: blur(D). Color: the result with the rim added.</figcaption>
     </figure>
     <p>Paper grain is the last step. A fine noise texture gets multiplied into the density, so

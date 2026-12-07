@@ -17,6 +17,19 @@
     go();
     return go;
   }
+
+  // MathML helpers for the live formulas (slider values show in color via class "p")
+  const mi = v => `<mi>${v}</mi>`, mo = v => `<mo>${v}</mo>`, mt = v => `<mtext>${v.replace(/^ | $/g, '&#160;')}</mtext>`, mn = v => `<mn>${v}</mn>`;
+  const P = (v, d = 2) => `<mn class="p">${(+v).toFixed(d).replace('-', '−')}</mn>`;
+  const row = (...a) => `<mrow>${a.join('')}</mrow>`;
+  const sup = (b, e) => `<msup>${b}${e}</msup>`, sub = (b, e) => `<msub>${b}${e}</msub>`;
+  const par = (...a) => row(mo('('), ...a, mo(')'));
+  const mat = rows => row(mo('['), `<mtable>${rows.map(r => `<mtr>${r.map(c => `<mtd>${c}</mtd>`).join('')}</mtr>`).join('')}</mtable>`, mo(']'));
+  const math = (...a) => `<math display="block">${a.join('')}</math>`;
+  const setEq = (id, ...blocks) => { $(id).innerHTML = blocks.join(''); };
+  const mspace = () => '<mspace width="1.5em"/>';
+  const ln = mi('ln') + mo('&#x2061;');
+  const triple = v => par(v.map(x => P(x)).join(mo(',')));
   const ctx2 = id => { const c = $(id), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); return [c, x]; };
   function poly(x, pts, fill, stroke, dash) {
     x.beginPath();
@@ -58,6 +71,13 @@
     x.fillStyle = INK; x.font = '13px system-ui';
     x.fillText('Densities add (glazing)', 90, 245); x.fillText('Ordinary mixing', half + 110, 245);
     x.fillStyle = GRID; x.fillRect(half - 1, 0, 2, h);
+    const k = coats * 0.55, cl = v => Math.max(0.02, v), ov = ca.map((v, i) => cl(v) ** k * cl(cb[i]) ** k);
+    setEq('glazeEq',
+      math(sub(mi('c'), mn(1)), mo('='), triple(ca), mspace(), sub(mi('c'), mn(2)), mo('='), triple(cb)),
+      math(mt('overlap: '), mi('D'), mo('='), P(coats, 0), mo('×'), mn('0.55'), mo('×'),
+        par(mo('−'), ln, sub(mi('c'), mn(1)), mo('−'), ln, sub(mi('c'), mn(2)))),
+      math(mt('pixel'), mo('='), sup(mi('e'), row(mo('−'), mi('D'))), mo('='),
+        sup(sub(mi('c'), mn(1)), P(k)), mo('·'), sup(sub(mi('c'), mn(2)), P(k)), mo('='), triple(ov)));
   });
 
   // 2. petal formula -------------------------------------------------------------
@@ -77,6 +97,11 @@
     poly(x, p, 'rgba(226,120,154,.35)', ACC);
     x.setLineDash([4, 4]); x.strokeStyle = '#857a66'; x.lineWidth = 1;
     x.beginPath(); x.moveTo(310, 130); x.lineTo(610, 130); x.stroke(); x.setLineDash([]);
+    setEq('petalEq',
+      math(mi('w'), par(mi('t')), mo('='), sup(mi('t'), P(a)), sup(par(mn(1), mo('−'), mi('t')), P(b))),
+      math(mt('widest at '), mi('t'), mo('='), `<mfrac>${mi('a')}${row(mi('a'), mo('+'), mi('b'))}</mfrac>`, mo('='),
+        `<mfrac>${P(a)}${row(P(a), mo('+'), P(b))}</mfrac>`, mo('='), P(a / (a + b))),
+      math(mt('midline shift'), mo('='), mt('bend'), mo('·'), sup(mi('t'), mn(2)), mo('='), P(bend), sup(mi('t'), mn(2))));
   });
 
   // 2b. tilt and spin ------------------------------------------------------------
@@ -93,6 +118,15 @@
     flower(160, null); flower(480, M);
     x.fillStyle = '#857a66'; x.font = '12px system-ui';
     x.fillText('flat', 148, 252); x.fillText('tilted and spun', 440, 252);
+    const T = +$('tiltT').value, S = +$('tiltS').value;
+    setEq('tiltEq',
+      math(mt('petal '), mi('k'), mt(' points at '), mi('k'), mo('·'), `<mfrac>${mn('360°')}${P(n, 0)}</mfrac>`, mo('='),
+        mi('k'), mo('·'), P(360 / n, 1), mn('°')),
+      math(mi('M'), mo('='),
+        mat([[row(mi('cos'), mo('&#x2061;'), P(S, 0), mn('°')), row(mo('−'), mi('sin'), mo('&#x2061;'), P(S, 0), mn('°'))],
+             [row(mi('sin'), mo('&#x2061;'), P(S, 0), mn('°')), row(mi('cos'), mo('&#x2061;'), P(S, 0), mn('°'))]]),
+        mat([[mn(1), mn(0)], [mn(0), row(mi('cos'), mo('&#x2061;'), P(T, 0), mn('°'))]]),
+        mo('='), mat(M.map(r => r.map(v => P(v))))));
   });
 
   // 3. wobble --------------------------------------------------------------------
@@ -103,6 +137,10 @@
     poly(x, base, null, '#b9ad96');
     const wob = W.wobble(base, +$('wobAmp').value, +$('wobCorr').value, new W.Rng(wobSeed));
     poly(x, wob, 'rgba(79,124,201,.18)', '#4f7cc9');
+    const amp = +$('wobAmp').value, sig = Math.max(1, +$('wobCorr').value / 2);
+    setEq('wobEq',
+      math(sub(mi('p'), mi('i')), mo('←'), sub(mi('p'), mi('i')), mo('+'), P(amp, 1), mo('·'), sub(mi('z'), mi('i')), mo('·'), sub(mi('n'), mi('i'))),
+      math(mi('z'), mo('='), mt('rescale'), par(sub(mt('blur'), P(sig, 0)), par(mt('random numbers'))), mt(' to standard deviation 1')));
   });
   $('wobNew').addEventListener('click', () => { wobSeed++; wobDraw(); });
 
@@ -123,6 +161,13 @@
       cv.wash(shape, '#d0567f', { color2: '#f2b0c4', grad: [[110, 150], [530, 150]],
         layers: +$('layN').value, blotch: +$('layBlotch').value, edge: +$('layEdge').value, gran: +$('layGran').value });
       show('layCanvas', cv.toImage());
+      const N = +$('layN').value, bl = +$('layBlotch').value, ed = +$('layEdge').value, gr = +$('layGran').value;
+      setEq('layEq',
+        math(mi('D'), mo('='), `<munderover><mo>∑</mo>${row(mi('i'), mo('='), mn(1))}${P(N, 0)}</munderover>`, mn('0.085'), mo('·'),
+          sub(mi('m'), mi('i')), mo('·'), par(P(1 - bl), mo('+'), P(bl), sub(mi('c'), mi('i')))),
+        math(mi('D'), mo('←'), mi('D'), mo('+'), P(ed, 1), mo('·'), mi('max'), mo('&#x2061;'), par(mi('D'), mo('−'), mt('blur'), par(mi('D')), mo(','), mn(0))),
+        math(mi('D'), mo('←'), mi('D'), mo('·'), par(P(1 - gr / 2), mo('+'), P(gr), mi('P'))),
+        '<div class="eq-note">m = one wobbly copy of the shape, c = the blotch cloud (mostly 0 or 1), P = the paper grain</div>');
     }, 60);
   });
 
@@ -144,5 +189,7 @@
     x.strokeStyle = GRID; x.beginPath(); x.moveTo(0, Y(0)); x.lineTo(n, Y(0)); x.stroke();
     line(D, '#b9ad96', 3); line(B, INK, 1.2, [5, 4]); line(R, ACC, 2.2);
     x.fillStyle = '#857a66'; x.font = '12px system-ui'; x.fillText('paper', 20, Y(0) - 6); x.fillText('paint', 300, Y(0) - 6);
+    setEq('rimEq', math(mi('D'), mo('←'), mi('D'), mo('+'), P(edge, 1), mo('·'), mi('max'), mo('&#x2061;'),
+      par(mi('D'), mo('−'), sub(mt('blur'), P(+$('rimSigma').value, 0)), par(mi('D')), mo(','), mn(0))));
   });
 })();
