@@ -4,7 +4,7 @@ Try it here: https://zediiiii.github.io/watercolor-flower-painter/
 
 This paints watercolor flowers right in your browser - no AI, no stock images, just math. Pick a flower, push the sliders around, and download a PNG when you like what you see. Every painting comes from a seed number, so if you find one you love you can get it back exactly.
 
-Curious how it works? I wrote up the math and the code (with live demos you can play with) here: [How it works: the math and code](https://zediiiii.github.io/watercolor-flower-painter/learn.html).
+Curious how it works? I wrote up the math and the code (with live demos you can play with) here: [How it works: the math and code](https://zediiiii.github.io/watercolor-flower-painter/learn.html). The story of why it exists is on my Substack: [I was asked for flowers and came back with exponents](https://joshwatsonmath.substack.com/p/i-was-asked-for-flowers-and-came).
 
 ## What you can do
 
